@@ -1,0 +1,26 @@
+# Build / package output
+*.love
+*.exe
+*.app/
+makelove-build/
+build/
+dist/
+
+# Headless sim output
+balance_report.csv
+
+# Lua / editor artifacts
+*.luac
+*.log
+.luacheckrc
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Generated optional audio (regenerate with python tools/synth_sfx.py)
+assets/audio/*.wav
+
+# Python caches from tools/
+__pycache__/
+*.pyc

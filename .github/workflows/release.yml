@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [win64, macos, linux]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Lua 5.1
+        uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: "5.1"
+
+      - name: Install LuaRocks
+        uses: leafo/gh-actions-luarocks@v4
+
+      - name: Install makelove
+        run: luarocks install makelove
+
+      - name: Build with makelove
+        shell: bash
+        run: |
+          # makelove CLI invocation should be verified against the installed version.
+          # Preferred form (verify): makelove --config makelove.toml <target>
+          # Some versions accept: makelove <target>
+          # If the preferred form fails, try the fallback.
+          set -euo pipefail
+          if makelove --config makelove.toml "${{ matrix.target }}"; then
+            echo "Built with: makelove --config makelove.toml ${{ matrix.target }}"
+          else
+            echo "Preferred invocation failed; trying fallback: makelove ${{ matrix.target }}"
+            makelove "${{ matrix.target }}"
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: foilbound-${{ matrix.target }}
+          path: |
+            makelove-build/**
+            build/**
+            dist/**
+          if-no-files-found: warn

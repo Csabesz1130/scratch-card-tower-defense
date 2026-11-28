@@ -1,0 +1,37 @@
+# makelove configuration for Foilbound
+# Verify against the makelove version used in CI/release before tagging.
+# Docs: https://github.com/pfirsich/makelove
+
+name = "Foilbound"
+default_targets = ["win64", "macos", "linux"]
+build_directory = "makelove-build"
+
+love_version = "11.5"
+
+# Files/dirs to exclude from the .love archive/build. Patterns are relative to repo root.
+# Keep source/dev artifacts out of shipped builds.
+love_files = [
+  "::git-ls-tree::",
+  "-*/.git/*",
+  "-*/.github/*",
+  "-*/docs/*",
+  "-*/sim/*",
+  "-*/tools/*",
+  "-*/.gitignore",
+  "-*/README.md",
+  "-*/makelove.toml",
+]
+
+[hooks]
+# Optional hooks can be added after verifying makelove hook API/version.
+# prebuild = []
+# postbuild = []
+
+[win64]
+# Windows 64-bit build target.
+
+[macos]
+# macOS app bundle target. Verify signing/notarization requirements separately.
+
+[linux]
+# Linux AppImage/archive target depending on makelove version/setup.

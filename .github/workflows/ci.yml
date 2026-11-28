@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Lua 5.1
+        uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: "5.1"
+
+      - name: Install LuaRocks
+        uses: leafo/gh-actions-luarocks@v4
+
+      - name: Syntax check Lua files
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s globstar nullglob
+          files=(**/*.lua)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No Lua files found"
+            exit 0
+          fi
+          for f in "${files[@]}"; do
+            echo "luac -p $f"
+            luac -p "$f"
+          done
+
+      - name: Run core tests
+        run: lua sim/test_core.lua
+
+      - name: Run headless balance smoke sim
+        run: lua sim/headless_sim.lua 200 1
