@@ -41,6 +41,13 @@ local function toast(text, seconds)
   Game.toastLife = seconds or 2.2
 end
 
+function Game.quit()
+  if Game.run and Game.run.wave and Game.run.wave > Game.bestWave then
+    Game.bestWave = Game.run.wave
+    pcall(love.filesystem.write, "bestwave.txt", tostring(Game.bestWave))
+  end
+end
+
 function Game.load()
   I18N.set("en")
   FX.init()
@@ -227,7 +234,7 @@ function Game.mousepressed(x, y, button)
   if Common.inside(x, y, HUD.buttons.buy) then buyCard() return end
   if Common.inside(x, y, HUD.buttons.wave) and run.phase == "prep" then
     Run.startWave(run)
-    Audio.play("wave", 0.7)
+    if run.wave % 5 == 0 then Audio.play("boss", 0.8) else Audio.play("wave", 0.7) end
     toast(I18N.t("wave_running"), 1.5)
     return
   end
@@ -251,6 +258,15 @@ function Game.mousepressed(x, y, button)
       buyRelic(relicId(run.shop[slot]))
       return
     end
+  end
+  if Common.inside(x, y, { 32, 658, 216, 24 }) then
+    if Run.rerollShop(run, 15) then
+      toast("Shop rerolled", 1.5)
+      Audio.play("ui", 0.4)
+    else
+      toast(I18N.t("no_gold"), 1.5)
+    end
+    return
   end
 
   local cardIndex = CardsView.cardAt(x, y)
@@ -281,7 +297,7 @@ function Game.keypressed(key)
   if key == "b" then buyCard()
   elseif key == "space" and Game.run.phase == "prep" then
     Run.startWave(Game.run)
-    Audio.play("wave", 0.7)
+    if Game.run.wave % 5 == 0 then Audio.play("boss", 0.8) else Audio.play("wave", 0.7) end
   elseif key == "c" then finishCard(Game.selected)
   elseif key == "1" or key == "2" or key == "3" then Game.selected = tonumber(key)
   end
@@ -304,6 +320,8 @@ local function drawShop(run)
   if #(run.shop or {}) == 0 then
     Common.text(I18N.t("sold_out"), 32, 500, 14, Common.palette.dim, "center", 212)
   end
+  Common.button({ 32, 658, 216, 24 }, "REROLL 15g", {
+    disabled = run.gold < 15, size = 13, accent = { 0.20, 0.18, 0.28 } })
 end
 
 local function drawTitle()

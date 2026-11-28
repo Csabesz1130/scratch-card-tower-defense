@@ -125,6 +125,10 @@ function Battle.draw(run, time)
   for _, h in ipairs(run.combat.heroes or {}) do drawHero(h) end
   for _, e in ipairs(run.combat.enemies or {}) do drawEnemy(e, run.combat.enrage or 0) end
 
+  if run.wave and run.wave % 5 == 0 then
+    Common.text("!! BOSS WAVE " .. run.wave .. " !!", 0, 96, 24,
+      Common.palette.danger, "center", C.W)
+  end
   if run.phase ~= "wave" then
     Common.text("YOUR HEROES GUARD THE WALL - PREPARE YOUR DECK", 0, C.BATTLE_H - 30,
       15, Common.palette.dim, "center", C.W)

@@ -61,6 +61,11 @@ local function build()
     return (math.sin(2 * math.pi * f * t) + 0.4 * math.sin(2 * math.pi * f * 1.5 * t)) * envelope(t, 0.5, 1.6) * 0.26
   end)
 
+  banks.boss = make(0.7, function(t)
+    local f = 110 + 40 * math.sin(t * 6)
+    return (math.sin(2 * math.pi * f * t) + 0.5 * math.sin(2 * math.pi * f * 2 * t)) * envelope(t, 0.7, 1.3) * 0.4
+  end)
+
   banks.cash = make(0.28, function(t)
     local f = 1400 - 500 * t
     return math.sin(2 * math.pi * f * t) * envelope(t, 0.28, 3) * 0.32

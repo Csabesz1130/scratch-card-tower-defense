@@ -127,6 +127,15 @@ function Run.scrubCards(run)
   end
 end
 
+function Run.rerollShop(run, cost)
+  cost = cost or 15
+  if run.phase == "gameover" or run.gold < cost then return false end
+  run.gold = run.gold - cost
+  rollShop(run)
+  addLog(run, "Rerolled the relic shop for " .. cost .. " gold.")
+  return true
+end
+
 function Run.startWave(run)
   if run.phase ~= "prep" then return false end
   run.phase = "wave"

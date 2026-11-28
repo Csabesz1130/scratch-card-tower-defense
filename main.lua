@@ -33,3 +33,9 @@ end
 function love.quit()
   if Game.quit then Game.quit() end
 end
+
+function love.errorhandler(msg)
+  local f = io.open("error.log", "w")
+  if f then f:write(tostring(msg) .. "\n" .. debug.traceback("", 2)); f:close() end
+  return love.errhand and love.errhand(msg) or nil
+end

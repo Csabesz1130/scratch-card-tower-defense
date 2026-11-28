@@ -1,7 +1,7 @@
 local I18N = {}
 
 I18N.code = "en"
-I18N.available = { "en", "hu" }
+I18N.available = { "en", "hu", "de", "fr", "es", "pt", "it", "ru", "tr", "ja", "ko", "zh", "pl", "nl" }
 I18N.strings = {}
 
 local function loadLocale(code)
