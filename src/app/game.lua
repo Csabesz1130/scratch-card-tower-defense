@@ -24,8 +24,8 @@ local titleButtons = {
   close = { 540, 596, 200, 44 },
 }
 local overButtons = {
-  again = { 490, 430, 300, 52 },
-  menu = { 490, 500, 300, 44 },
+  again = { 490, 516, 300, 52 },
+  menu = { 490, 580, 300, 44 },
 }
 
 local function relicId(relic)
@@ -428,12 +428,17 @@ end
 local function drawGameover()
   love.graphics.setColor(0, 0, 0, 0.72)
   love.graphics.rectangle("fill", 0, 0, C.W, C.H)
-  Common.panel(400, 330, 480, 260, { 0.13, 0.10, 0.14 })
+  Common.panel(400, 330, 480, 300, { 0.13, 0.10, 0.14 })
   Common.text(I18N.t("game_over"), 420, 360, 34, Common.palette.danger, "center", 440)
   Common.text(I18N.t("reached_wave", Game.run and Game.run.wave or 1), 420, 408, 19,
     Common.palette.text, "center", 440)
   if Game.bestWave > 0 then
     Common.text("BEST WAVE " .. Game.bestWave, 420, 436, 16, Common.palette.gold, "center", 440)
+  end
+  if Game.run and Game.run.stats then
+    local s = Game.run.stats
+    Common.text("Kills " .. (s.kills or 0) .. "   Leaks " .. (s.leaks or 0) ..
+      "   Gold " .. (s.goldEarned or 0), 420, 466, 14, Common.palette.dim, "center", 440)
   end
   Common.button(overButtons.again, I18N.t("play_again"), { accent = { 0.28, 0.38, 0.24 }, size = 19 })
   Common.button(overButtons.menu, I18N.t("menu"), { size = 16 })
