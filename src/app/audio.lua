@@ -5,6 +5,8 @@ local RATE = 22050
 local banks = {}
 local lastPlayed = {}
 local clock = 0
+local musicSource = nil
+local muted = false
 
 local function clamp(v) return math.max(-1, math.min(1, v)) end
 
@@ -71,6 +73,16 @@ local function build()
     return math.sin(2 * math.pi * f * t) * envelope(t, 0.28, 3) * 0.32
   end)
 
+  banks.music = make(12, function(t)
+    local beat = math.floor(t * 2) % 4
+    local notes = { 220, 277, 330, 277 }
+    local f = notes[beat + 1]
+    local melody = math.sin(2 * math.pi * f * t) * 0.18
+    local bass = math.sin(2 * math.pi * (f / 2) * t) * 0.12
+    local pulse = (math.sin(2 * math.pi * 4 * t) > 0) and 1 or 0.6
+    return (melody + bass) * pulse * envelope(t % 0.5, 0.5, 1) * 0.5 + (melody + bass) * 0.35
+  end)
+
   banks.ui = make(0.07, function(t)
     return math.sin(2 * math.pi * 950 * t) * envelope(t, 0.07, 4) * 0.22
   end)
@@ -85,6 +97,7 @@ function Audio.init(enabled)
 end
 
 function Audio.play(name, volume, pitch, throttle)
+  if muted then return end
   local data = banks[name]
   if not data then return end
   local now = love.timer.getTime()
@@ -98,6 +111,31 @@ end
 
 function Audio.scratch()
   Audio.play("scratch", 0.28, 0.92 + math.random() * 0.16, 0.045)
+end
+
+function Audio.playMusic()
+  if muted then return end
+  if musicSource then return end
+  local data = banks.music
+  if not data then return end
+  musicSource = love.audio.newSource(data, "static")
+  musicSource:setLooping(true)
+  musicSource:setVolume(0.35)
+  musicSource:play()
+end
+
+function Audio.stopMusic()
+  if musicSource then musicSource:stop(); musicSource = nil end
+end
+
+function Audio.toggleMute()
+  muted = not muted
+  if musicSource then musicSource:setVolume(muted and 0 or 0.35) end
+  return muted
+end
+
+function Audio.isMuted()
+  return muted
 end
 
 function Audio.update(dt)

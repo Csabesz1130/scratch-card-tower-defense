@@ -71,6 +71,7 @@ function Game.load()
   FX.init()
   Audio.init(true)
   CardsView.init()
+  Audio.playMusic()
   Game.scene = "title"
   Game.time = 0
   Game.bestWave = 0
@@ -343,6 +344,10 @@ end
 
 function Game.keypressed(key)
   if key == "p" and Game.scene == "play" then Game.paused = not Game.paused; return end
+  if key == "m" then
+    local muted = Audio.toggleMute()
+    toast(muted and "Muted" or "Unmuted", 1.2)
+  end
   if key == "escape" and Game.scene ~= "title" then Game.scene = "title" return end
   if Game.scene == "title" and (key == "return" or key == "space") then Game.newRun() return end
   if Game.scene == "gameover" and (key == "r" or key == "return") then Game.newRun() return end
