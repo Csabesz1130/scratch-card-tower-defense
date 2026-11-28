@@ -39,6 +39,9 @@ C.RELICS = {
   { id = "gilded",    name = "Gilded",    desc = "Wider scratch brush.", price = 26, glyph = "*" },
   { id = "horseshoe", name = "Horseshoe", desc = "Better symbol odds.", price = 24, glyph = "^" },
   { id = "warmth",    name = "Warmth",    desc = "Heal the wall 12 per wave.", price = 26, glyph = "+" },
+  { id = "spikes",    name = "Spikes",    desc = "Wall hits leak for 3 less damage each.", price = 24, glyph = "#" },
+  { id = "bounty",    name = "Bounty",    desc = "Each kill grants 2 gold.", price = 30, glyph = "$" },
+  { id = "fortify",   name = "Fortify",   desc = "Raise max wall HP by 20.", price = 34, glyph = "[]" },
 }
 
 C.RELIC_BY_ID = {}

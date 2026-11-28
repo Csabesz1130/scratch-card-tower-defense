@@ -33,18 +33,25 @@ local function drawWall(hp, maxHp, enrage)
     hp / maxHp < 0.35 and Common.palette.danger or Common.palette.good)
 end
 
+local enemyColor = {
+  grunt = { 0.76, 0.25, 0.28 },
+  runner = { 0.92, 0.52, 0.24 },
+  brute = { 0.58, 0.30, 0.72 },
+  boss = { 0.95, 0.78, 0.26 },
+}
 local function drawEnemy(e, enrage)
   local x, y = e.x or 0, e.y or 0
   local r = e.radius or 14
+  local color = enemyColor[e.kind] or enemyColor.grunt
   love.graphics.push("all")
   love.graphics.translate(x, y)
   if enrage and enrage > 0 then
     love.graphics.setColor(0.95, 0.22, 0.24, 0.18)
     love.graphics.circle("fill", 0, 0, r + 8)
   end
-  love.graphics.setColor(0.42, 0.12, 0.17)
+  love.graphics.setColor(color[1] * 0.55, color[2] * 0.30, color[3] * 0.35)
   love.graphics.circle("fill", 0, 0, r)
-  love.graphics.setColor(0.76, 0.25, 0.28)
+  love.graphics.setColor(color)
   love.graphics.arc("fill", 0, 0, r, math.pi * 0.1, math.pi * 0.9)
   love.graphics.setColor(0.16, 0.05, 0.08)
   love.graphics.circle("fill", -r * 0.35, -r * 0.1, 2.5)
@@ -52,6 +59,11 @@ local function drawEnemy(e, enrage)
   love.graphics.setColor(0.9, 0.82, 0.7)
   love.graphics.line(-r * 0.65, -r * 0.6, -r * 0.95, -r * 1.25)
   love.graphics.line(r * 0.65, -r * 0.6, r * 0.95, -r * 1.25)
+  if e.kind == "boss" then
+    love.graphics.setColor(0.95, 0.78, 0.26)
+    love.graphics.polygon("fill", -r * 0.7, -r * 0.8, -r * 0.3, -r * 1.35, 0, -r * 0.9,
+      r * 0.3, -r * 1.35, r * 0.7, -r * 0.8)
+  end
   love.graphics.pop()
   local ratio = (e.hp or 1) / (e.maxHP or e.maxHp or 1)
   Common.bar(x - 15, y - r - 12, 30, 4, ratio, Common.palette.danger)

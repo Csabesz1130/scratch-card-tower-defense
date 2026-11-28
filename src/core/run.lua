@@ -88,6 +88,9 @@ function Run.buyRelic(run, id)
     for i = 1, #run.cards do
       if run.cards[i].state == "active" then Cards.peek(run.cards[i], run.rng) end
     end
+  elseif id == "fortify" then
+    run.combat.maxWallHP = run.combat.maxWallHP + 20
+    run.combat.wallHP = math.min(run.combat.maxWallHP, run.combat.wallHP + 20)
   end
   return true
 end
@@ -128,6 +131,7 @@ function Run.startWave(run)
   if run.phase ~= "prep" then return false end
   run.phase = "wave"
   Combat.startWave(run.combat, run.wave, run.rng)
+  run.combat.leakReduction = 3 * Cards.countRelic(run.relics, "spikes")
   addLog(run, "Wave " .. run.wave .. " started.")
   return true
 end
@@ -139,6 +143,11 @@ function Run.update(run, dt)
     local e = events[i]
     if e.type == "kill" then
       run.stats.kills = run.stats.kills + 1
+      local bounty = 2 * Cards.countRelic(run.relics, "bounty")
+      if bounty > 0 then
+        run.gold = run.gold + bounty
+        run.stats.goldEarned = run.stats.goldEarned + bounty
+      end
     elseif e.type == "leak" then
       run.stats.leaks = run.stats.leaks + 1
     elseif e.type == "waveEnd" then

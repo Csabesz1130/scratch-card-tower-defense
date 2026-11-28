@@ -12,7 +12,7 @@ local HUD = require("src.app.render.hud")
 local Game = {
   scene = "title", run = nil, selected = 1, time = 0,
   help = false, dragging = false, toast = "", toastLife = 0,
-  finished = {},
+  finished = {}, paused = false, bestWave = 0, savedBest = false,
 }
 
 local titleButtons = {
@@ -48,6 +48,9 @@ function Game.load()
   CardsView.init()
   Game.scene = "title"
   Game.time = 0
+  Game.bestWave = 0
+  local ok, data = pcall(love.filesystem.read, "bestwave.txt")
+  if ok and type(data) == "string" then Game.bestWave = tonumber(data) or 0 end
 end
 
 function Game.newRun()
@@ -56,6 +59,8 @@ function Game.newRun()
   Game.selected = 1
   Game.finished = {}
   Game.dragging = false
+  Game.paused = false
+  Game.savedBest = false
   CardsView.init()
   CardsView.sync(Game.run)
   Game.scene = "play"
@@ -167,6 +172,8 @@ function Game.update(dt)
   Audio.update(dt)
   if Game.toastLife > 0 then Game.toastLife = Game.toastLife - dt end
 
+  if Game.paused then return end
+
   if Game.scene ~= "play" or not Game.run then return end
   local run = Game.run
   CardsView.sync(run)
@@ -190,6 +197,11 @@ function Game.update(dt)
     Game.scene = "gameover"
     FX.shake(1)
     Audio.play("wall", 0.9)
+    if not Game.savedBest and run.wave > Game.bestWave then
+      Game.bestWave = run.wave
+      pcall(love.filesystem.write, "bestwave.txt", tostring(Game.bestWave))
+    end
+    Game.savedBest = true
   end
 end
 
@@ -261,6 +273,7 @@ function Game.mousereleased()
 end
 
 function Game.keypressed(key)
+  if key == "p" and Game.scene == "play" then Game.paused = not Game.paused; return end
   if key == "escape" and Game.scene ~= "title" then Game.scene = "title" return end
   if Game.scene == "title" and (key == "return" or key == "space") then Game.newRun() return end
   if Game.scene == "gameover" and (key == "r" or key == "return") then Game.newRun() return end
@@ -307,6 +320,9 @@ local function drawTitle()
   Common.button(titleButtons.help, I18N.t("how_to_play"), { size = 18 })
   Common.text("LÖVE + Lua  |  v0.1  |  100% procedural art & audio", 0, 660, 13,
     Common.palette.dim, "center", C.W)
+  if Game.bestWave > 0 then
+    Common.text("BEST WAVE " .. Game.bestWave, 0, 626, 16, Common.palette.gold, "center", C.W)
+  end
   if Game.help then
     love.graphics.setColor(0, 0, 0, 0.82)
     love.graphics.rectangle("fill", 0, 0, C.W, C.H)
@@ -326,6 +342,9 @@ local function drawGameover()
   Common.text(I18N.t("game_over"), 420, 360, 34, Common.palette.danger, "center", 440)
   Common.text(I18N.t("reached_wave", Game.run and Game.run.wave or 1), 420, 408, 19,
     Common.palette.text, "center", 440)
+  if Game.bestWave > 0 then
+    Common.text("BEST WAVE " .. Game.bestWave, 420, 436, 16, Common.palette.gold, "center", 440)
+  end
   Common.button(overButtons.again, I18N.t("play_again"), { accent = { 0.28, 0.38, 0.24 }, size = 19 })
   Common.button(overButtons.menu, I18N.t("menu"), { size = 16 })
 end
@@ -349,6 +368,13 @@ function Game.draw()
   HUD.draw(run, Run.cardPrice(run), Game.time)
   FX.draw()
   FX.drawTop()
+
+  if Game.paused then
+    love.graphics.setColor(0, 0, 0, 0.58)
+    love.graphics.rectangle("fill", 0, 0, C.W, C.H)
+    Common.text("PAUSED", 0, C.H / 2 - 34, 54, Common.palette.gold, "center", C.W)
+    Common.text("Press P to resume", 0, C.H / 2 + 26, 18, Common.palette.dim, "center", C.W)
+  end
 
   if Game.toastLife > 0 then
     local alpha = math.min(1, Game.toastLife / 0.4)

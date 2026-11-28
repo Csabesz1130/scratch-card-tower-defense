@@ -5,6 +5,13 @@ if not okLoad then C = require("src.core.config") end
 local Combat = {}
 
 -- rate = attacks per second; it grows slightly with level.
+local KINDS = {
+  grunt = { hp = 1.00, speed = 1.00, leak = 1.00, radius = 13, glyph = "g" },
+  runner = { hp = 0.55, speed = 1.55, leak = 0.80, radius = 10, glyph = "r" },
+  brute = { hp = 1.90, speed = 0.68, leak = 1.60, radius = 17, glyph = "b" },
+  boss = { hp = 4.20, speed = 0.48, leak = 3.00, radius = 22, glyph = "B" },
+}
+
 local BASE = {
   knight      = { damage = 11, rate = 1.15, range = 165 },
   ranger      = { damage = 8,  rate = 1.7,  range = 270 },
@@ -21,6 +28,7 @@ function Combat.new()
     enrage = 0, time = 0, waveActive = false,
     spawnQueue = {}, spawnTimer = 0, nextEnemyID = 0,
     kills = 0, leaks = 0, goldEarned = 0, broken = false,
+    leakReduction = 0,
   }
 end
 
@@ -35,10 +43,15 @@ function Combat.startWave(state, wave, rng)
   local spec = C.waveSpec(state.wave)
   state.enemies, state.projectiles, state.spawnQueue = {}, {}, {}
   for i = 1, spec.count do
+    local kind = "grunt"
+    if state.wave % 5 == 0 and i == spec.count then kind = "boss"
+    elseif state.wave >= 3 and i % 4 == 0 then kind = "brute"
+    elseif state.wave >= 2 and i % 3 == 0 then kind = "runner" end
     state.spawnQueue[i] = {
       x = 180 + rng:float() * (C.W - 360),
       baseHP = spec.hp,
       baseSpeed = spec.speed,
+      kind = kind,
     }
   end
   state.spawnTimer = 0
@@ -48,12 +61,19 @@ function Combat.startWave(state, wave, rng)
 end
 
 local function spawnEnemy(state, entry)
+  local kind = entry.kind or "grunt"
+  local mult = KINDS[kind] or KINDS.grunt
+  local baseHP = entry.baseHP * mult.hp
+  local baseSpeed = entry.baseSpeed * mult.speed
   local enemy = {
     id = state.nextEnemyID,
+    kind = kind,
     x = entry.x, y = C.SPAWN_Y,
-    baseHP = entry.baseHP, baseSpeed = entry.baseSpeed,
-    hp = entry.baseHP * (1 + 0.5 * state.enrage),
-    speed = entry.baseSpeed * (1 + state.enrage),
+    baseHP = baseHP, baseSpeed = baseSpeed,
+    hp = baseHP * (1 + 0.5 * state.enrage),
+    speed = baseSpeed * (1 + state.enrage),
+    leakDamageMult = mult.leak,
+    radius = mult.radius,
   }
   enemy.maxHP = enemy.hp
   state.nextEnemyID = state.nextEnemyID + 1
@@ -81,7 +101,8 @@ function Combat.update(state, dt, rng)
     if e.y <= C.WALL_Y + 12 then
       table.remove(state.enemies, i)
       if not state.broken then
-        local damage = 5 + math.floor(state.wave * 0.6)
+        local damage = math.max(1, math.floor((5 + math.floor(state.wave * 0.6)) *
+          (e.leakDamageMult or 1) - (state.leakReduction or 0)))
         state.wallHP = math.max(0, state.wallHP - damage)
         state.leaks = state.leaks + 1
         events[#events + 1] = { type = "leak", x = e.x, y = e.y, damage = damage }

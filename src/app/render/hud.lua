@@ -7,6 +7,7 @@ local HUD = {}
 local glyphs = {
   monocle = "O", magnet = "U", autocoin = "A",
   gilded = "G", horseshoe = "H", warmth = "W",
+  spikes = "#", bounty = "$", fortify = "[]",
 }
 
 HUD.buttons = {

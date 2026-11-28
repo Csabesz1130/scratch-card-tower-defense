@@ -10,6 +10,7 @@ local CardsView = {}
 local CARD_W, CARD_H = 210, 264
 local GRID_X, GRID_Y, CELL, GAP = 18, 48, 54, 6
 local views = {}
+local foilShader
 
 local hasRelic
 
@@ -21,6 +22,17 @@ end
 
 function CardsView.init()
   views = {}
+  if not foilShader then
+    local ok, shader = pcall(love.graphics.newShader, [[
+      extern number time;
+      vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+        vec4 c = Texel(tex, tc);
+        float shine = 0.5 + 0.5 * sin(tc.x * 14.0 + tc.y * 7.0 + time * 2.7);
+        return vec4(c.rgb * (0.82 + 0.32 * shine), c.a);
+      }
+    ]])
+    if ok then foilShader = shader end
+  end
 end
 
 function CardsView.layout(i)
@@ -244,7 +256,12 @@ function CardsView.draw(run, selected, time)
 
       local grid = CardsView.gridRect(i)
       love.graphics.setColor(1, 1, 1)
+      if foilShader then
+        foilShader:send("time", time or 0)
+        love.graphics.setShader(foilShader)
+      end
       love.graphics.draw(view.mask, grid[1], grid[2])
+      love.graphics.setShader()
 
       local b = CardsView.buttons(i)
       local active = card.state == "active"
