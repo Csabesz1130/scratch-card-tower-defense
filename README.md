@@ -36,11 +36,13 @@
 | Input | Action |
 |---|---|
 | Mouse drag on a card | Scratch foil |
-| Click UI buttons | Buy card, cash out, buy relic, start wave, switch language |
+| Click UI buttons | Buy card, cash out, buy relic, reroll shop, start wave, switch language |
 | `B` | Buy a card |
 | `Space` | Start the wave |
 | `1` / `2` / `3` | Select a card |
 | `C` | Cash out the selected card |
+| `P` | Pause / resume |
+| `M` | Mute / unmute |
 | `R` | Restart from the game-over screen |
 | `Esc` | Return to the title screen |
 
