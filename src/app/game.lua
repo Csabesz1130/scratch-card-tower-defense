@@ -15,6 +15,7 @@ local Game = {
   finished = {}, paused = false, bestWave = 0, savedBest = false,
   meta = { gold = 0, upgrades = { startgold = 0, wall = 0, discount = 0 } },
   metaOpen = false,
+  difficulty = "normal",
 }
 
 local titleButtons = {
@@ -103,7 +104,7 @@ end
 
 function Game.newRun()
   local seed = (os.time() * 1000 + math.floor(love.timer.getTime() * 1000)) % 2147483647 + 1
-  Game.run = Run.new(seed, Game.meta)
+  Game.run = Run.new(seed, Game.meta, Game.difficulty)
   Game.selected = 1
   Game.finished = {}
   Game.dragging = false
@@ -274,7 +275,10 @@ function Game.mousepressed(x, y, button)
       if Common.inside(x, y, titleButtons.close) then Game.help = false end
     elseif Common.inside(x, y, titleButtons.start) then Game.newRun()
     elseif Common.inside(x, y, titleButtons.help) then Game.help = true
-    elseif Common.inside(x, y, titleButtons.meta) then Game.metaOpen = true end
+    elseif Common.inside(x, y, titleButtons.meta) then Game.metaOpen = true
+    elseif Common.inside(x, y, { 360, 560, 120, 36 }) then Game.difficulty = "easy"
+    elseif Common.inside(x, y, { 490, 560, 120, 36 }) then Game.difficulty = "normal"
+    elseif Common.inside(x, y, { 620, 560, 120, 36 }) then Game.difficulty = "hard" end
     return
   end
 
@@ -396,6 +400,14 @@ local function drawTitle()
   Common.button(titleButtons.meta, "META SHOP  " .. (Game.meta.gold or 0) .. "g", { size = 18,
     accent = { 0.30, 0.22, 0.12 } })
   Common.button(titleButtons.help, I18N.t("how_to_play"), { size = 18 })
+  Common.text("DIFFICULTY", 0, 532, 14, Common.palette.dim, "center", C.W)
+  for i, name in ipairs({ "easy", "normal", "hard" }) do
+    local rect = { 360 + (i - 1) * 130, 560, 120, 36 }
+    Common.button(rect, name:upper(), {
+      accent = Game.difficulty == name and { 0.34, 0.42, 0.24 } or { 0.16, 0.16, 0.22 },
+      size = 14,
+    })
+  end
   Common.text("LÖVE + Lua  |  v0.1  |  100% procedural art & audio", 0, 660, 13,
     Common.palette.dim, "center", C.W)
   if Game.bestWave > 0 then

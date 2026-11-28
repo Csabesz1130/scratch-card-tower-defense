@@ -5,6 +5,12 @@ if not okLoad then C = require("src.core.config") end
 local Combat = {}
 
 -- rate = attacks per second; it grows slightly with level.
+local DIFFICULTY = {
+  easy = { hp = 0.75, speed = 0.85, reward = 1.25 },
+  normal = { hp = 1.00, speed = 1.00, reward = 1.00 },
+  hard = { hp = 1.35, speed = 1.15, reward = 0.85 },
+}
+
 local KINDS = {
   grunt = { hp = 1.00, speed = 1.00, leak = 1.00, radius = 13, glyph = "g" },
   runner = { hp = 0.55, speed = 1.55, leak = 0.80, radius = 10, glyph = "r" },
@@ -23,6 +29,7 @@ local ENRAGE_CAP = 2.5
 
 function Combat.new()
   return {
+    difficulty = "normal",
     wallHP = 100, maxWallHP = 100, wave = 0,
     enemies = {}, heroes = {}, projectiles = {},
     enrage = 0, time = 0, waveActive = false,
@@ -41,6 +48,7 @@ end
 function Combat.startWave(state, wave, rng)
   state.wave = math.max(1, math.floor(wave or 1))
   local spec = C.waveSpec(state.wave)
+  local diff = DIFFICULTY[state.difficulty or "normal"] or DIFFICULTY.normal
   state.enemies, state.projectiles, state.spawnQueue = {}, {}, {}
   for i = 1, spec.count do
     local kind = "grunt"
@@ -49,8 +57,8 @@ function Combat.startWave(state, wave, rng)
     elseif state.wave >= 2 and i % 3 == 0 then kind = "runner" end
     state.spawnQueue[i] = {
       x = 180 + rng:float() * (C.W - 360),
-      baseHP = spec.hp,
-      baseSpeed = spec.speed,
+      baseHP = spec.hp * diff.hp,
+      baseSpeed = spec.speed * diff.speed,
       kind = kind,
     }
   end

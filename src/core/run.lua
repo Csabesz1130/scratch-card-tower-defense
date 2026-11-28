@@ -10,6 +10,12 @@ local RNG = core("rng")
 local Cards = core("cards")
 local Combat = core("combat")
 
+local DIFFICULTY = {
+  easy = { reward = 1.25 },
+  normal = { reward = 1.00 },
+  hard = { reward = 0.85 },
+}
+
 local Run = {}
 
 local function addLog(run, text)
@@ -35,8 +41,9 @@ local function rollShop(run)
   end
 end
 
-function Run.new(seed, meta)
+function Run.new(seed, meta, difficulty)
   meta = meta or {}
+  difficulty = difficulty or "normal"
   local upgrades = meta.upgrades or {}
   local startGold = 36 + 10 * (upgrades.startgold or 0)
   local wallHP = 100 + 20 * (upgrades.wall or 0)
@@ -49,6 +56,7 @@ function Run.new(seed, meta)
     cards = {}, relics = {}, shop = {},
     combat = combat,
     meta = meta,
+    difficulty = difficulty,
     stats = {
       waves = 0, kills = 0, leaks = 0, goldEarned = 0,
       cardBuys = 0, relicBuys = 0, heat = 0,
@@ -151,6 +159,7 @@ end
 function Run.startWave(run)
   if run.phase ~= "prep" then return false end
   run.phase = "wave"
+  run.combat.difficulty = run.difficulty or "normal"
   Combat.startWave(run.combat, run.wave, run.rng)
   run.combat.leakReduction = 3 * Cards.countRelic(run.relics, "spikes")
   addLog(run, "Wave " .. run.wave .. " started.")
@@ -172,7 +181,8 @@ function Run.update(run, dt)
     elseif e.type == "leak" then
       run.stats.leaks = run.stats.leaks + 1
     elseif e.type == "waveEnd" then
-      local reward = C.waveSpec(run.wave).reward
+      local diff = DIFFICULTY[run.difficulty or "normal"] or DIFFICULTY.normal
+      local reward = math.floor(C.waveSpec(run.wave).reward * (diff.reward or 1))
       run.gold = run.gold + reward
       run.stats.goldEarned = run.stats.goldEarned + reward
       run.stats.waves = run.stats.waves + 1
