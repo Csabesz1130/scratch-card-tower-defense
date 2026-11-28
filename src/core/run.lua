@@ -35,12 +35,20 @@ local function rollShop(run)
   end
 end
 
-function Run.new(seed)
+function Run.new(seed, meta)
+  meta = meta or {}
+  local upgrades = meta.upgrades or {}
+  local startGold = 36 + 10 * (upgrades.startgold or 0)
+  local wallHP = 100 + 20 * (upgrades.wall or 0)
+  local combat = Combat.new()
+  combat.wallHP = wallHP
+  combat.maxWallHP = wallHP
   local run = {
     rng = RNG.new(seed),
-    gold = 36, wave = 1, phase = "prep",
+    gold = startGold, wave = 1, phase = "prep",
     cards = {}, relics = {}, shop = {},
-    combat = Combat.new(),
+    combat = combat,
+    meta = meta,
     stats = {
       waves = 0, kills = 0, leaks = 0, goldEarned = 0,
       cardBuys = 0, relicBuys = 0, heat = 0,
@@ -53,7 +61,11 @@ function Run.new(seed)
 end
 
 function Run.cardPrice(run)
-  return C.COSTS.card + C.COSTS.cardStep * (run.cardsBought or 0)
+  local discount = 0
+  if run.meta and run.meta.upgrades then
+    discount = run.meta.upgrades.discount or 0
+  end
+  return math.max(8, C.COSTS.card + C.COSTS.cardStep * (run.cardsBought or 0) - discount)
 end
 
 function Run.buyCard(run)

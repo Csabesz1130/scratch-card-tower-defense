@@ -13,11 +13,14 @@ local Game = {
   scene = "title", run = nil, selected = 1, time = 0,
   help = false, dragging = false, toast = "", toastLife = 0,
   finished = {}, paused = false, bestWave = 0, savedBest = false,
+  meta = { gold = 0, upgrades = { startgold = 0, wall = 0, discount = 0 } },
+  metaOpen = false,
 }
 
 local titleButtons = {
-  start = { 490, 392, 300, 56 },
-  help = { 490, 462, 300, 44 },
+  start = { 490, 372, 300, 56 },
+  help = { 490, 442, 300, 44 },
+  meta = { 490, 500, 300, 44 },
   close = { 540, 596, 200, 44 },
 }
 local overButtons = {
@@ -48,6 +51,21 @@ function Game.quit()
   end
 end
 
+function Game.buyMeta(id)
+  local def
+  for _, d in ipairs(Game.metaDefs) do if d.id == id then def = d break end end
+  if not def then return end
+  local level = (Game.meta.upgrades[id] or 0)
+  if level >= def.max then return end
+  local cost = def.costs[level + 1]
+  if (Game.meta.gold or 0) < cost then toast(I18N.t("no_gold"), 1.6) return end
+  Game.meta.gold = Game.meta.gold - cost
+  Game.meta.upgrades[id] = level + 1
+  Game.saveMeta()
+  toast(def.name .. " Lv" .. (level + 1), 1.8)
+  Audio.play("summon", 0.5)
+end
+
 function Game.load()
   I18N.set("en")
   FX.init()
@@ -56,13 +74,35 @@ function Game.load()
   Game.scene = "title"
   Game.time = 0
   Game.bestWave = 0
+  Game.metaDefs = {
+    { id = "startgold", name = "Starting Gold", desc = "+10 gold per level", max = 3, costs = { 20, 40, 80 } },
+    { id = "wall", name = "Reinforced Wall", desc = "+20 max wall HP", max = 3, costs = { 25, 50, 100 } },
+    { id = "discount", name = "Bargain Cards", desc = "-1 card price", max = 3, costs = { 30, 60, 120 } },
+  }
   local ok, data = pcall(love.filesystem.read, "bestwave.txt")
   if ok and type(data) == "string" then Game.bestWave = tonumber(data) or 0 end
+  local ok2, chunk = pcall(love.filesystem.load, "meta.lua")
+  if ok2 and chunk then
+    local ok3, d = pcall(chunk)
+    if ok3 and type(d) == "table" then Game.meta = d end
+  end
+  Game.meta = Game.meta or { gold = 0, upgrades = {} }
+  Game.meta.upgrades = Game.meta.upgrades or {}
+  for _, def in ipairs(Game.metaDefs) do
+    Game.meta.upgrades[def.id] = Game.meta.upgrades[def.id] or 0
+  end
+end
+
+function Game.saveMeta()
+  local u = Game.meta.upgrades or {}
+  local content = string.format("return { gold = %d, upgrades = { startgold = %d, wall = %d, discount = %d } }",
+    Game.meta.gold or 0, u.startgold or 0, u.wall or 0, u.discount or 0)
+  pcall(love.filesystem.write, "meta.lua", content)
 end
 
 function Game.newRun()
   local seed = (os.time() * 1000 + math.floor(love.timer.getTime() * 1000)) % 2147483647 + 1
-  Game.run = Run.new(seed)
+  Game.run = Run.new(seed, Game.meta)
   Game.selected = 1
   Game.finished = {}
   Game.dragging = false
@@ -208,6 +248,10 @@ function Game.update(dt)
       Game.bestWave = run.wave
       pcall(love.filesystem.write, "bestwave.txt", tostring(Game.bestWave))
     end
+    if not Game.savedBest then
+      Game.meta.gold = (Game.meta.gold or 0) + (run.wave or 0)
+      Game.saveMeta()
+    end
     Game.savedBest = true
   end
 end
@@ -217,10 +261,19 @@ function Game.mousepressed(x, y, button)
   Audio.play("ui", 0.3)
 
   if Game.scene == "title" then
+    if Game.metaOpen then
+      if Common.inside(x, y, titleButtons.close) then Game.metaOpen = false return end
+      for i, def in ipairs(Game.metaDefs) do
+        local rect = { 400, 250 + (i - 1) * 74, 480, 60 }
+        if Common.inside(x, y, rect) then Game.buyMeta(def.id) return end
+      end
+      return
+    end
     if Game.help then
       if Common.inside(x, y, titleButtons.close) then Game.help = false end
     elseif Common.inside(x, y, titleButtons.start) then Game.newRun()
-    elseif Common.inside(x, y, titleButtons.help) then Game.help = true end
+    elseif Common.inside(x, y, titleButtons.help) then Game.help = true
+    elseif Common.inside(x, y, titleButtons.meta) then Game.metaOpen = true end
     return
   end
 
@@ -335,13 +388,32 @@ local function drawTitle()
   Common.text(I18N.t("title"), 0, 150, 96, Common.palette.gold, "center", C.W)
   Common.text(I18N.t("subtitle"), 0, 268, 24, Common.palette.text, "center", C.W)
   Common.button(titleButtons.start, I18N.t("start"), { accent = { 0.28, 0.38, 0.24 }, size = 22 })
+  Common.button(titleButtons.meta, "META SHOP  " .. (Game.meta.gold or 0) .. "g", { size = 18,
+    accent = { 0.30, 0.22, 0.12 } })
   Common.button(titleButtons.help, I18N.t("how_to_play"), { size = 18 })
   Common.text("LÖVE + Lua  |  v0.1  |  100% procedural art & audio", 0, 660, 13,
     Common.palette.dim, "center", C.W)
   if Game.bestWave > 0 then
     Common.text("BEST WAVE " .. Game.bestWave, 0, 626, 16, Common.palette.gold, "center", C.W)
   end
-  if Game.help then
+  if Game.metaOpen then
+    love.graphics.setColor(0, 0, 0, 0.84)
+    love.graphics.rectangle("fill", 0, 0, C.W, C.H)
+    Common.panel(300, 150, 680, 460, { 0.11, 0.11, 0.17 })
+    Common.text("META PROGRESSION", 330, 180, 30, Common.palette.gold)
+    Common.text("Meta gold: " .. (Game.meta.gold or 0), 330, 216, 18, Common.palette.text)
+    for i, def in ipairs(Game.metaDefs) do
+      local level = Game.meta.upgrades[def.id] or 0
+      local cost = level < def.max and def.costs[level + 1] or nil
+      local rect = { 400, 250 + (i - 1) * 74, 480, 60 }
+      Common.panel(rect[1], rect[2], rect[3], rect[4], { 0.16, 0.16, 0.22 })
+      Common.text(def.name .. "  Lv" .. level .. "/" .. def.max, rect[1] + 12, rect[2] + 8, 18, Common.palette.gold)
+      Common.text(def.desc, rect[1] + 12, rect[2] + 34, 13, Common.palette.dim)
+      Common.text(cost and (cost .. "g") or "MAX", rect[1] + rect[3] - 74, rect[2] + 20, 16,
+        cost and (Game.meta.gold >= cost and Common.palette.text or Common.palette.danger) or Common.palette.good)
+    end
+    Common.button(titleButtons.close, I18N.t("close"), { size = 16 })
+  elseif Game.help then
     love.graphics.setColor(0, 0, 0, 0.82)
     love.graphics.rectangle("fill", 0, 0, C.W, C.H)
     Common.panel(330, 110, 620, 540, { 0.11, 0.11, 0.17 })
