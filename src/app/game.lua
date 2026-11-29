@@ -13,9 +13,22 @@ local Game = {
   scene = "title", run = nil, selected = 1, time = 0,
   help = false, dragging = false, toast = "", toastLife = 0,
   finished = {}, paused = false, bestWave = 0, savedBest = false,
-  meta = { gold = 0, upgrades = { startgold = 0, wall = 0, discount = 0 } },
+  meta = { gold = 0, upgrades = { startgold = 0, wall = 0, discount = 0 }, achievements = {} },
   metaOpen = false,
   difficulty = "normal",
+  achievements = {
+    { id = "first_blood", name = "First Blood", desc = "Defeat your first enemy." },
+    { id = "wave5", name = "Survivor", desc = "Reach wave 5." },
+    { id = "wave10", name = "Veteran", desc = "Reach wave 10." },
+    { id = "wave20", name = "Conqueror", desc = "Clear all 20 waves." },
+    { id = "relic_hoarder", name = "Relic Hoarder", desc = "Own 5 relics at once." },
+    { id = "rich", name = "Deep Pockets", desc = "Hold 200 gold." },
+    { id = "full_deck", name = "Full Deck", desc = "Buy 3 cards in one wave." },
+    { id = "boss_slayer", name = "Boss Slayer", desc = "Defeat a boss." },
+    { id = "flawless", name = "Flawless", desc = "Clear a wave with no leaks." },
+    { id = "meta_max", name = "Ascended", desc = "Max out a meta upgrade." },
+  },
+  waveLeaksStart = 0,
 }
 
 local titleButtons = {
@@ -62,6 +75,7 @@ function Game.buyMeta(id)
   if (Game.meta.gold or 0) < cost then toast(I18N.t("no_gold"), 1.6) return end
   Game.meta.gold = Game.meta.gold - cost
   Game.meta.upgrades[id] = level + 1
+  if level + 1 >= def.max then Game.unlock("meta_max") end
   Game.saveMeta()
   toast(def.name .. " Lv" .. (level + 1), 1.8)
   Audio.play("summon", 0.5)
@@ -88,17 +102,32 @@ function Game.load()
     local ok3, d = pcall(chunk)
     if ok3 and type(d) == "table" then Game.meta = d end
   end
-  Game.meta = Game.meta or { gold = 0, upgrades = {} }
+  Game.meta = Game.meta or { gold = 0, upgrades = {}, achievements = {} }
   Game.meta.upgrades = Game.meta.upgrades or {}
+  Game.meta.achievements = Game.meta.achievements or {}
   for _, def in ipairs(Game.metaDefs) do
     Game.meta.upgrades[def.id] = Game.meta.upgrades[def.id] or 0
   end
 end
 
+function Game.unlock(id)
+  if not Game.meta.achievements then Game.meta.achievements = {} end
+  if Game.meta.achievements[id] then return end
+  Game.meta.achievements[id] = true
+  Game.saveMeta()
+  for _, def in ipairs(Game.achievements) do
+    if def.id == id then toast("Achievement: " .. def.name, 2.4); Audio.play("summon", 0.7) end
+  end
+end
+
 function Game.saveMeta()
   local u = Game.meta.upgrades or {}
-  local content = string.format("return { gold = %d, upgrades = { startgold = %d, wall = %d, discount = %d } }",
-    Game.meta.gold or 0, u.startgold or 0, u.wall or 0, u.discount or 0)
+  local ach = Game.meta.achievements or {}
+  local parts = {}
+  for id, v in pairs(ach) do if v then parts[#parts + 1] = id .. " = true" end end
+  local achStr = "achievements = { " .. table.concat(parts, ", ") .. " }"
+  local content = string.format("return { gold = %d, upgrades = { startgold = %d, wall = %d, discount = %d }, %s }",
+    Game.meta.gold or 0, u.startgold or 0, u.wall or 0, u.discount or 0, achStr)
   pcall(love.filesystem.write, "meta.lua", content)
 end
 
@@ -171,6 +200,7 @@ local function buyCard()
   end
   Game.selected = #run.cards
   CardsView.sync(run)
+  if #run.cards >= 3 then Game.unlock("full_deck") end
   Audio.play("coin", 0.45)
   if relicCount(run, "autocoin") > 0 then
     Run.autoScratch(run, #run.cards)
@@ -184,6 +214,7 @@ local function buyRelic(id)
   if not ok then return end
   Audio.play("summon", 0.6)
   toast(I18N.relicName(id), 2)
+  if #(Game.run.relics or {}) >= 5 then Game.unlock("relic_hoarder") end
   if id == "monocle" then
     for i = 1, #Game.run.cards do CardsView.peek(Game.run, i) end
   elseif id == "autocoin" then
@@ -201,6 +232,8 @@ local function handleCombatEvents(events)
       FX.burst(event.tx or 0, event.ty or 0, 2, { 1, 0.85, 0.5 },
         { speed = 60, life = 0.2, size = 2, gravity = 0 })
     elseif event.type == "kill" then
+      Game.unlock("first_blood")
+      if event.kind == "boss" then Game.unlock("boss_slayer") end
       FX.burst(event.x or 0, event.y or 0, 14, { 0.85, 0.28, 0.3 },
         { speed = 150, life = 0.6, size = 3, gravity = 120 })
       Audio.play("hit", 0.28, 1, 0.06)
@@ -211,6 +244,10 @@ local function handleCombatEvents(events)
     elseif event.type == "waveEnd" then
       Audio.play("cash", 0.6)
       toast(I18N.t("wave_clear", Game.run.wave), 2.4)
+      if (Game.run.stats.leaks or 0) == (Game.waveLeaksStart or 0) then Game.unlock("flawless") end
+      local w = Game.run.stats.waves or 0
+      if w >= 5 then Game.unlock("wave5") end
+      if w >= 10 then Game.unlock("wave10") end
     end
   end
 end
@@ -242,6 +279,7 @@ function Game.update(dt)
   if run.phase == "wave" then
     handleCombatEvents(Run.update(run, dt))
   end
+  if run.gold >= 200 then Game.unlock("rich") end
   if Run.isOver(run) then
     Game.scene = "gameover"
     FX.shake(1)
@@ -252,6 +290,7 @@ function Game.update(dt)
     end
     if not Game.savedBest then
       Game.meta.gold = (Game.meta.gold or 0) + (run.wave or 0)
+      if (run.wave or 0) >= 21 then Game.unlock("wave20") end
       Game.saveMeta()
     end
     Game.savedBest = true
@@ -292,6 +331,7 @@ function Game.mousepressed(x, y, button)
   if Common.inside(x, y, HUD.buttons.buy) then buyCard() return end
   if Common.inside(x, y, HUD.buttons.wave) and run.phase == "prep" then
     Run.startWave(run)
+    Game.waveLeaksStart = run.stats.leaks or 0
     if run.wave % 5 == 0 then Audio.play("boss", 0.8) else Audio.play("wave", 0.7) end
     toast(I18N.t("wave_running"), 1.5)
     return
@@ -359,6 +399,7 @@ function Game.keypressed(key)
   if key == "b" then buyCard()
   elseif key == "space" and Game.run.phase == "prep" then
     Run.startWave(Game.run)
+    Game.waveLeaksStart = Game.run.stats.leaks or 0
     if Game.run.wave % 5 == 0 then Audio.play("boss", 0.8) else Audio.play("wave", 0.7) end
   elseif key == "c" then finishCard(Game.selected)
   elseif key == "1" or key == "2" or key == "3" then Game.selected = tonumber(key)
@@ -428,6 +469,15 @@ local function drawTitle()
       Common.text(def.desc, rect[1] + 12, rect[2] + 34, 13, Common.palette.dim)
       Common.text(cost and (cost .. "g") or "MAX", rect[1] + rect[3] - 74, rect[2] + 20, 16,
         cost and (Game.meta.gold >= cost and Common.palette.text or Common.palette.danger) or Common.palette.good)
+    end
+    Common.text("ACHIEVEMENTS", 330, 470, 18, Common.palette.gold)
+    local ax = 330
+    local ay = 500
+    for i, def in ipairs(Game.achievements) do
+      local unlocked = Game.meta.achievements and Game.meta.achievements[def.id]
+      Common.text((unlocked and "[x] " or "[ ] ") .. def.name, ax, ay + (i - 1) * 18, 12,
+        unlocked and Common.palette.good or Common.palette.dim)
+      if i == 5 then ax = 650; ay = 482 end
     end
     Common.button(titleButtons.close, I18N.t("close"), { size = 16 })
   elseif Game.help then

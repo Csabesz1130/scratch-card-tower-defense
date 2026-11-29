@@ -154,7 +154,7 @@ function Combat.update(state, dt, rng)
             end
           end
           state.kills = state.kills + 1
-          events[#events + 1] = { type = "kill", x = best.x, y = best.y }
+          events[#events + 1] = { type = "kill", x = best.x, y = best.y, kind = best.kind }
         end
         hero.cooldown = 1 / rate
       else
