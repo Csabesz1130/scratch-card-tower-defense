@@ -16,6 +16,7 @@ local Game = {
   meta = { gold = 0, upgrades = { startgold = 0, wall = 0, discount = 0 }, achievements = {} },
   metaOpen = false,
   difficulty = "normal",
+  mode = "standard",
   achievements = {
     { id = "first_blood", name = "First Blood", desc = "Defeat your first enemy." },
     { id = "wave5", name = "Survivor", desc = "Reach wave 5." },
@@ -133,7 +134,7 @@ end
 
 function Game.newRun()
   local seed = (os.time() * 1000 + math.floor(love.timer.getTime() * 1000)) % 2147483647 + 1
-  Game.run = Run.new(seed, Game.meta, Game.difficulty)
+  Game.run = Run.new(seed, Game.meta, Game.difficulty, Game.mode)
   Game.selected = 1
   Game.finished = {}
   Game.dragging = false
@@ -317,7 +318,9 @@ function Game.mousepressed(x, y, button)
     elseif Common.inside(x, y, titleButtons.meta) then Game.metaOpen = true
     elseif Common.inside(x, y, { 360, 560, 120, 36 }) then Game.difficulty = "easy"
     elseif Common.inside(x, y, { 490, 560, 120, 36 }) then Game.difficulty = "normal"
-    elseif Common.inside(x, y, { 620, 560, 120, 36 }) then Game.difficulty = "hard" end
+    elseif Common.inside(x, y, { 620, 560, 120, 36 }) then Game.difficulty = "hard"
+    elseif Common.inside(x, y, { 490, 606, 300, 36 }) then
+      Game.mode = Game.mode == "standard" and "endless" or "standard" end
     return
   end
 
@@ -459,6 +462,8 @@ local function drawTitle()
       size = 14,
     })
   end
+  Common.button({ 490, 606, 300, 36 }, "MODE: " .. Game.mode:upper(), {
+    accent = Game.mode == "endless" and { 0.34, 0.24, 0.34 } or { 0.16, 0.16, 0.22 }, size = 14 })
   Common.text("LÖVE + Lua  |  v0.1  |  100% procedural art & audio", 0, 660, 13,
     Common.palette.dim, "center", C.W)
   if Game.bestWave > 0 then

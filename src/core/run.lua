@@ -41,9 +41,10 @@ local function rollShop(run)
   end
 end
 
-function Run.new(seed, meta, difficulty)
+function Run.new(seed, meta, difficulty, mode)
   meta = meta or {}
   difficulty = difficulty or "normal"
+  mode = mode or "standard"
   local upgrades = meta.upgrades or {}
   local startGold = 36 + 10 * (upgrades.startgold or 0)
   local wallHP = 100 + 20 * (upgrades.wall or 0)
@@ -57,6 +58,7 @@ function Run.new(seed, meta, difficulty)
     combat = combat,
     meta = meta,
     difficulty = difficulty,
+    mode = mode,
     stats = {
       waves = 0, kills = 0, leaks = 0, goldEarned = 0,
       cardBuys = 0, relicBuys = 0, heat = 0,
