@@ -388,6 +388,16 @@ end
 
 function Game.keypressed(key)
   if key == "p" and Game.scene == "play" then Game.paused = not Game.paused; return end
+  if key == "f11" then
+    local fs = love.window.getFullscreen()
+    love.window.setFullscreen(not fs)
+    return
+  end
+  if key == "f12" then
+    love.graphics.captureScreenshot("screenshot.png")
+    toast("Screenshot saved", 1.4)
+    return
+  end
   if key == "m" then
     local muted = Audio.toggleMute()
     toast(muted and "Muted" or "Unmuted", 1.2)
